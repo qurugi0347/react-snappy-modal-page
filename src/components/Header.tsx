@@ -2,7 +2,7 @@ import React from "react";
 import { styled } from "@linaria/react";
 import { currentRoute, useTranslation } from "../i18n/i18n";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { docRoutes, localizedPath } from "../routes";
+import { docRoutes, publicPath } from "../routes";
 
 const HeaderContainer = styled.header`
   display: flex;
@@ -63,7 +63,7 @@ const GitHubButton = styled.a`
 
 export const Header: React.FC = () => {
   const { t } = useTranslation();
-  const home = localizedPath("/", currentRoute.language);
+  const home = publicPath("/", currentRoute.language);
 
   return (
     <HeaderContainer>
@@ -90,11 +90,11 @@ export const Header: React.FC = () => {
         <NavLink href={home + "#features"}>{t("header.features")}</NavLink>
         <NavLink href={home + "#examples"}>{t("header.examples")}</NavLink>
         <NavLink
-          href={localizedPath(docRoutes.gettingStarted, currentRoute.language)}
+          href={publicPath(docRoutes.gettingStarted, currentRoute.language)}
         >
           {t("header.docs")}
         </NavLink>
-        <NavLink href={localizedPath(docRoutes.api, currentRoute.language)}>
+        <NavLink href={publicPath(docRoutes.api, currentRoute.language)}>
           {t("header.api")}
         </NavLink>
       </Nav>

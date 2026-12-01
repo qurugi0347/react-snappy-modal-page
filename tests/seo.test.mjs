@@ -9,9 +9,15 @@ const { code } = await transformWithEsbuild(
   "src/routes.ts",
 );
 const {
+  basePath,
+  DEFAULT_SITE_URL,
   docRoutes,
+  joinBase,
   localizedPath,
+  normalizeBase,
+  normalizeSiteUrl,
   pagePaths,
+  publicPath,
   resolveRoute,
   siteUrl,
   supportedLanguages,
@@ -77,10 +83,9 @@ function assertPage(document, path, language) {
   for (const href of document.internalLinks) {
     assert.ok(
       pagePaths.some(
-        base =>
-          new URL(href, siteUrl).pathname === localizedPath(base, language),
+        base => new URL(href, siteUrl).pathname === publicPath(base, language),
       ),
-      `Link lost its language: ${href}`,
+      `Link lost its language or base path: ${href}`,
     );
   }
   assert.deepEqual(
@@ -209,6 +214,36 @@ describe("GIVEN: supported language URLs", () => {
       path: "/",
       found: false,
     });
+    assert.deepEqual(resolveRoute(publicPath(docRoutes.api, "ko")), {
+      language: "ko",
+      path: docRoutes.api,
+      found: true,
+    });
+    assert.deepEqual(resolveRoute(publicPath("/", "en")), {
+      language: "en",
+      path: "/",
+      found: true,
+    });
+    assert.deepEqual(resolveRoute(`${basePath}missing/`), {
+      language: "en",
+      path: "/",
+      found: false,
+    });
+    assert.equal(normalizeBase(undefined), "/");
+    assert.equal(normalizeBase(""), "/");
+    assert.equal(normalizeBase("/"), "/");
+    assert.equal(
+      normalizeBase("react-snappy-modal-page"),
+      "/react-snappy-modal-page/",
+    );
+    assert.equal(normalizeSiteUrl(undefined), DEFAULT_SITE_URL);
+    assert.equal(
+      normalizeSiteUrl("https://example.com/"),
+      "https://example.com",
+    );
+    assert.equal(joinBase("/", "/ko/"), "/ko/");
+    assert.equal(joinBase("/docs/", "/"), "/docs/");
+    assert.equal(joinBase("/docs/", "/ko/"), "/docs/ko/");
   });
 });
 
@@ -256,6 +291,10 @@ describe("GIVEN: a production build", () => {
         );
         const document = await page.evaluate(extractDocument, html);
         assertPage(document, path, language);
+        assert.ok(
+          html.includes(`${basePath}assets/`),
+          `Asset URL is missing the base path for ${language}:${path}`,
+        );
       }
     }
   });
@@ -268,6 +307,7 @@ describe("GIVEN: a production build", () => {
         throw new Error("Invalid sitemap XML");
       return [...doc.getElementsByTagName("url")].map(node => ({
         url: node.getElementsByTagName("loc")[0].textContent,
+        lastmod: node.getElementsByTagName("lastmod")[0]?.textContent,
         alternates: [
           ...node.getElementsByTagNameNS(
             "http://www.w3.org/1999/xhtml",
@@ -289,7 +329,23 @@ describe("GIVEN: a production build", () => {
     for (const entry of entries) {
       const { path } = resolveRoute(new URL(entry.url).pathname);
       assert.deepEqual(entry.alternates, expectedAlternates(path));
+      assert.match(entry.lastmod, /^\d{4}-\d{2}-\d{2}$/);
     }
+    const robots = await readFile("dist/robots.txt", "utf8");
+    assert.match(robots, new RegExp(`Sitemap: ${siteUrl}/sitemap.xml`));
+    assert.equal(await readFile("dist/.nojekyll", "utf8"), "");
+    const notFound = await readFile("dist/404.html", "utf8");
+    const home = await readFile("dist/index.html", "utf8");
+    assert.notEqual(notFound, home);
+    assert.match(notFound, /data-page="not-found"/);
+    assert.match(notFound, /<h1>Page not found<\/h1>/);
+    assert.match(notFound, /noindex, follow/);
+    assert.match(notFound, new RegExp(`href="${basePath}"`));
+    assert.match(notFound, new RegExp(`href="${basePath}ko/"`));
+    assert.match(notFound, new RegExp(`href="${basePath}zh/"`));
+    assert.doesNotMatch(notFound, /The Modern React Modal Library/);
+    assert.doesNotMatch(notFound, /<script type="module"/);
+    assert.doesNotMatch(notFound, /application\/ld\+json/);
   });
 
   it("WHEN: navigating with conflicting storage and navigator THEN: the URL controls all fifteen live pages", async () => {
@@ -340,7 +396,9 @@ describe("GIVEN: a production build", () => {
     }
     await Promise.all([
       page.waitForNavigation({ waitUntil: "networkidle0" }),
-      page.click('header nav a[href="/ko/docs/getting-started/"]'),
+      page.click(
+        `header nav a[href="${publicPath(docRoutes.gettingStarted, "ko")}"]`,
+      ),
     ]);
     assert.equal(page.url(), origin + "ko/docs/getting-started/");
     assert.deepEqual(errors, []);
