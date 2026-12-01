@@ -2,7 +2,7 @@ import React from "react";
 import { styled } from "@linaria/react";
 import { currentRoute, useTranslation } from "../i18n/i18n";
 import { CodeBlock } from "./CodeBlock.tsx";
-import { docRoutes, localizedPath, type DocPage } from "../routes";
+import { docRoutes, publicPath, type DocPage } from "../routes";
 
 export const Usage: React.FC = () => {
   const { t } = useTranslation();
@@ -94,7 +94,7 @@ const showCustomModal = async () => {
           {(Object.keys(docRoutes) as DocPage[]).map(page => (
             <DocLink
               key={page}
-              href={localizedPath(docRoutes[page], currentRoute.language)}
+              href={publicPath(docRoutes[page], currentRoute.language)}
             >
               <strong>{t(`docs.${page}.navTitle`)} →</strong>
               <span>{t(`docs.${page}.summary`)}</span>

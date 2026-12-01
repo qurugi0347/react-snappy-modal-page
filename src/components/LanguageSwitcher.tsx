@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { styled } from "@linaria/react";
 import { currentRoute } from "../i18n/i18n";
-import { localizedPath, supportedLanguages } from "../routes";
+import { publicPath, supportedLanguages } from "../routes";
 
 const languageNames = { en: "English", ko: "한국어", zh: "中文" };
 
@@ -128,7 +128,7 @@ export const LanguageSwitcher: React.FC = () => {
           <LanguageOption
             key={language}
             active={currentLanguage === language}
-            href={localizedPath(currentRoute.path, language) + suffix}
+            href={publicPath(currentRoute.path, language) + suffix}
             hrefLang={language}
             lang={language}
             aria-current={currentLanguage === language ? "page" : undefined}

@@ -1,7 +1,7 @@
 import React from "react";
 import { styled } from "@linaria/react";
 import { currentRoute, useTranslation } from "../i18n/i18n";
-import { docRoutes, localizedPath, type DocPage } from "../routes";
+import { docRoutes, publicPath, type DocPage } from "../routes";
 
 const FooterContainer = styled.footer`
   padding: 3rem 0;
@@ -87,7 +87,7 @@ export const Footer: React.FC = () => {
           {(Object.keys(docRoutes) as DocPage[]).map(page => (
             <FooterLink
               key={page}
-              href={localizedPath(docRoutes[page], currentRoute.language)}
+              href={publicPath(docRoutes[page], currentRoute.language)}
             >
               {t(`docs.${page}.navTitle`)}
             </FooterLink>
